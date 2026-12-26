@@ -19,7 +19,7 @@ router.post("/sign-up", async (req, res) => {
     },
   });
 
-  res.json(user);
+  res.json({ message: "User created" });
 });
 
 router.post("/log-in", async (req, res) => {
