@@ -1,10 +1,9 @@
 import { prisma } from "../lib/prisma.js";
 
 export async function checkPostOwnership(req, res, next) {
-  const postId = parseInt(req.params.id);
   const post = await prisma.post.findUnique({
     where: {
-      id: postId,
+      id: req.postId,
     },
   });
 

@@ -1,8 +1,13 @@
 import express from "express";
+import { matchedData } from "express-validator";
 import { prisma } from "../lib/prisma.js";
 import { authenticateToken } from "../middleware/authenticateToken.js";
 import { authorOnly } from "../middleware/authorOnly.js";
 import { checkPostOwnership } from "../middleware/checkPostOwnership.js";
+import {
+  validatePostId,
+  validatePostBody,
+} from "../middleware/validatePost.js";
 
 const router = express.Router();
 
@@ -11,45 +16,51 @@ router.get("/", async (req, res) => {
   res.json({ posts });
 });
 
-router.post("/", authenticateToken, authorOnly, async (req, res) => {
-  const post = await prisma.post.create({
-    data: {
-      title: req.body.title,
-      content: req.body.content,
-      authorId: req.user.sub,
-    },
-  });
+router.post(
+  "/",
+  authenticateToken,
+  authorOnly,
+  validatePostBody,
+  async (req, res) => {
+    const { title, content } = matchedData(req);
+    const post = await prisma.post.create({
+      data: {
+        title,
+        content,
+        authorId: req.user.sub,
+      },
+    });
 
-  res.json({ post });
-});
+    res.json({ post });
+  },
+);
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", validatePostId, async (req, res) => {
   const post = await prisma.post.findUnique({
-    where: { id: parseInt(req.params.id) },
+    where: { id: req.postId },
   });
 
   if (!post) {
     return res.status(404).json({ message: "Post not found" });
   }
 
-  res.json(post);
+  res.json({ post });
 });
 
 router.delete(
   "/:id",
   authenticateToken,
   authorOnly,
+  validatePostId,
   checkPostOwnership,
   async (req, res) => {
-    const postId = parseInt(req.params.id);
-
     const deletePost = await prisma.post.delete({
       where: {
-        id: postId,
+        id: req.postId,
       },
     });
 
-    res.json(deletePost);
+    res.json({ deletePost });
   },
 );
 
@@ -57,19 +68,20 @@ router.put(
   "/:id",
   authenticateToken,
   authorOnly,
+  validatePostId,
   checkPostOwnership,
+  validatePostBody,
   async (req, res) => {
-    const postId = parseInt(req.params.id);
-
+    const { title, content } = matchedData(req);
     const updatePost = await prisma.post.update({
-      where: { id: postId },
+      where: { id: req.postId },
       data: {
-        title: req.body.title,
-        content: req.body.content,
+        title,
+        content,
       },
     });
 
-    res.json(updatePost);
+    res.json({ updatePost });
   },
 );
 
