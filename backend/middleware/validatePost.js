@@ -3,7 +3,12 @@ import { param, body, validationResult, matchedData } from "express-validator";
 export function handleValidationErrors(req, res, next) {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    return res.status(400).json({ errors: errors.array() });
+    const formatted = errors.array({ onlyFirstError: true }).map((err) => ({
+      field: err.path,
+      msg: err.msg,
+    }));
+
+    return res.status(400).json({ errors: formatted });
   }
   next();
 }

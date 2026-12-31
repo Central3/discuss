@@ -1,12 +1,13 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { matchedData } from "express-validator";
 
 import { prisma } from "../lib/prisma.js";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
 export async function handleSignup(req, res) {
-  const { name, username, password } = req.body;
+  const { name, username, password } = matchedData(req);
   const hashedPassword = await bcrypt.hash(password, 10);
 
   const user = await prisma.user.create({
@@ -21,7 +22,7 @@ export async function handleSignup(req, res) {
 }
 
 export async function handleLogin(req, res) {
-  const { username, password } = req.body;
+  const { username, password } = matchedData(req);
 
   const user = await prisma.user.findUnique({
     where: { username: username },
