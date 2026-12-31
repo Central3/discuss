@@ -3,7 +3,20 @@ import { matchedData } from "express-validator";
 import { prisma } from "../lib/prisma.js";
 
 export async function getAllPosts(req, res) {
-  const posts = await prisma.post.findMany();
+  const posts = await prisma.post.findMany({
+    select: {
+      id: true,
+      title: true,
+      content: true,
+      createdAt: true,
+      author: {
+        select: {
+          username: true,
+        },
+      },
+    },
+  });
+
   res.json({ posts });
 }
 
@@ -23,7 +36,23 @@ export async function createPost(req, res) {
 export async function getPostById(req, res) {
   const post = await prisma.post.findUnique({
     where: { id: req.postId },
-    include: { comments: true },
+    select: {
+      id: true,
+      title: true,
+      content: true,
+      createdAt: true,
+      updatedAt: true,
+      comments: {
+        select: {
+          content: true,
+          user: {
+            select: {
+              username: true,
+            },
+          },
+        },
+      },
+    },
   });
 
   if (!post) {
@@ -54,4 +83,28 @@ export async function updatePost(req, res) {
   });
 
   res.json({ updatedPost });
+}
+
+export async function createComment(req, res) {
+  const post = await prisma.post.findUnique({
+    where: {
+      id: req.postId,
+    },
+  });
+
+  if (!post) {
+    return res.status(404).json({ message: "Post not found" });
+  }
+
+  const { content } = matchedData(req);
+
+  const comment = await prisma.comment.create({
+    data: {
+      content,
+      postId: req.postId,
+      userId: req.user.sub,
+    },
+  });
+
+  res.json({ message: "Comment created" });
 }

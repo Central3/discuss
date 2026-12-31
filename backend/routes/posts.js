@@ -13,7 +13,9 @@ import {
   getAllPosts,
   getPostById,
   updatePost,
+  createComment,
 } from "../controllers/postsController.js";
+import { validateComment } from "../middleware/validateComment.js";
 
 const router = express.Router();
 
@@ -37,6 +39,14 @@ router.put(
   checkPostOwnership,
   validatePostBody,
   updatePost,
+);
+
+router.post(
+  "/:id/comments",
+  authenticateToken,
+  validateComment,
+  validatePostId,
+  createComment,
 );
 
 export default router;
